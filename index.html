@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WizeWeb — ERP</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+
+  <style>
+    /* ============================================================
+       VARIÁVEIS CSS (Custom Properties)
+       ------------------------------------------------------------
+       Aqui ficam TODAS as cores, espaçamentos, tamanhos e sombras
+       do sistema. Usar variáveis facilita mudar o tema inteiro
+       editando um só lugar. Ex.: mudar --cor-primaria troca a cor
+       de todos os botões, links e destaques de uma vez.
+       ============================================================ */
+    :root {
+      --cor-primaria: #0066ff;
+      --cor-primaria-escura: #0047b3;
+      --cor-primaria-suave: #e0f2fe;
+      --cor-primaria-texto: #0369a1;
+
+      --fundo-pagina: #f1f5f9;       /* Cor de fundo geral da tela */
+      --superficie: #ffffff;          /* Cor de cartões, menus e barras */
+      --superficie-2: #f8fafc;        /* Cor de hover e zebra de tabelas */
+      --borda: #e2e8f0;               /* Cor de todas as bordas */
+
+      --texto-principal: #0f172a;     /* Texto principal (títulos) */
+      --texto-secundario: #475569;    /* Texto secundário (labels) */
+      --texto-suave: #94a3b8;         /* Texto de apoio (placeholders) */
+
+      /* Cores de status (semáforo) */
+      --verde: #16a34a;
+      --verde-suave: #dcfce7;
+      --ambar: #d97706;
+      --ambar-suave: #fef3c7;
+      --vermelho: #dc2626;
+      --vermelho-suave: #fee2e2;
+      --neutro: #64748b;
+      --neutro-suave: #f1f5f9;
+
+      /* Raios de arredondamento (bordas arredondadas) */
+      --raio-grande: 14px;
+      --raio-medio: 10px;
+      --raio-pequeno: 6px;
+
+      /* Sombras (profundidade dos elementos) */
+      --sombra-leve: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --sombra-media: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --sombra-forte: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+      /* Dimensões do layout */
+      --largura-menu: 260px;          /* Largura do menu aberto */
+      --largura-menu-recolhido: 72px; /* Largura do menu recolhido */
+      --altura-topo: 64px;            /* Altura da barra superior */
+
+      --fonte: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    }
+
+    /* ============================================================
+       TEMA ESCURO
+       ------------------------------------------------------------
+       Quando o atributo data-tema="escuro" é colocado no <html>,
+       estas variáveis SUBSTITUEM as do :root. O resto do CSS
+       continua igual, pois usa as mesmas variáveis.
+       ============================================================ */
+    [data-tema="escuro"] {
+      --cor-primaria: #38bdf8;
+      --cor-primaria-escura: #0ea5e9;
+      --cor-primaria-suave: #0c4a6e;
+      --cor-primaria-texto: #7dd3fc;
+
+      --fundo-pagina: #0f172a;
+      --superficie: #1e293b;
+      --superficie-2: #1a2332;
+      --borda: #334155;
+
+      --texto-principal: #f1f5f9;
+      --texto-secundario: #94a3b8;
+      --texto-suave: #64748b;
+
+      --verde: #4ade80;
+      --verde-suave: #14532d;
+      --ambar: #fbbf24;
+      --ambar-suave: #451a03;
+      --vermelho: #f87171;
+      --vermelho-suave: #450a0a;
+      --neutro: #94a3b8;
+      --neutro-suave: #1e293b;
+
+      --sombra-leve: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --sombra-media: 0 4px 12px rgba(0, 0, 0, 0.4);
+      --sombra-forte: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    /* ============================================================
+       RESET E BASE
+       ------------------------------------------------------------
+       O reset remove margens e paddings padrão do navegador
+       para que o layout seja consistente em todos os browsers.
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--fonte);
+      background: var(--fundo-pagina);
+      color: var(--texto-principal);
+      line-height: 1.5;
+      transition: background 0.2s, color 0.2s; /* Suaviza a troca de tema */
+    }
+
+    /* Acessibilidade: contorno visível ao navegar com teclado (Tab) */
+    :focus-visible {
+      outline: 2px solid var(--cor-primaria);
+      outline-offset: 2px;
+      border-radius: var(--raio-pequeno);
+    }
+
+    /* Container principal: flex para menu lateral + conteúdo */
+    .app { display: flex; min-height: 100vh; }
+
+    /* ============================================================
+       MENU LATERAL
+       ------------------------------------------------------------
+       O menu fica à esquerda, com largura fixa, e pode ser
+       recolhido (só ícones) ou expandido (ícones + texto).
+       Em telas pequenas ele vira um painel deslizante.
+       ============================================================ */
+    .menu-lateral {
+      width: var(--largura-menu);
+      background: var(--superficie);
+      border-right: 1px solid var(--borda);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;               /* Não encolhe quando faltar espaço */
+      transition: width 0.2s, transform 0.2s;
+      overflow: hidden;
+    }
+
+    .menu-topo { padding: 16px; border-bottom: 1px solid var(--borda); }
+
+    /* Marca (logo + nome) */
+    .marca {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      border-radius: var(--raio-medio);
+      padding: 4px;
+    }
+
+    .marca-icone {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      object-fit: cover;
+      flex-shrink: 0;
+      box-shadow: var(--sombra-leve);
+    }
+
+    .marca-texto {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      white-space: nowrap;         /* Impede quebra de linha */
+    }
+
+    .marca-texto strong { font-size: 1rem; color: var(--texto-principal); }
+    .marca-texto small { font-size: 0.75rem; color: var(--texto-suave); }
+
+    /* Navegação do menu */
+    .menu-nav {
+      flex: 1;                      /* Ocupa todo espaço restante */
+      overflow-y: auto;             /* Scroll se muitos itens */
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    /* Item de menu (link) */
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--raio-medio);
+      color: var(--texto-secundario);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .menu-item:hover { background: var(--superficie-2); color: var(--texto-principal); }
+
+    /* Item ativo (página atual) */
+    .menu-item[aria-current="page"] {
+      background: var(--cor-primaria-suave);
+      color: var(--cor-primaria-texto);
+      font-weight: 600;
+    }
+
+    .menu-icone { display: flex; width: 20px; height: 20px; flex-shrink: 0; }
+    .menu-icone svg { width: 100%; height: 100%; }
+
+    /* Grupo de menu (categoria com subitens) */
+    .menu-grupo { margin-top: 4px; }
+
+    .menu-grupo-botao {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 12px;
+      background: none;
+      border: none;
+      border-radius: var(--raio-medio);
+      color: var(--texto-suave);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .menu-grupo-botao:hover { color: var(--texto-secundario); }
+
+    /* Seta que gira quando o grupo está aberto */
+    .menu-seta { width: 14px; height: 14px; transition: transform 0.2s; flex-shrink: 0; }
+    .menu-grupo-botao[aria-expanded="true"] .menu-seta { transform: rotate(180deg); }
+
+    /* Subitens do grupo: escondidos por padrão */
+    .menu-grupo-itens {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 4px;
+    }
+
+    /* Quando aria-expanded="true", mostra os subitens */
+    .menu-grupo-botao[aria-expanded="true"] + .menu-grupo-itens { display: flex; }
+
+    .menu-rodape { padding: 12px; border-top: 1px solid var(--borda); }
+
+    .botao-recolher {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      background: none;
+      border: none;
+      border-radius: var(--raio-medio);
+      color: var(--texto-secundario);
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .botao-recolher:hover { background: var(--superficie-2); }
+
+    .botao-recolher svg { width: 18px; height: 18px; flex-shrink: 0; transition: transform 0.2s; }
+
+    /* ============================================================
+       ESTADO RECOLHIDO DO MENU
+       ------------------------------------------------------------
+       A classe .recolhido é adicionada via JavaScript.
+       Ela esconde textos e centraliza os ícones.
+       ============================================================ */
+    .menu-lateral.recolhido { width: var(--largura-menu-recolhido); }
+
+    .menu-lateral.recolhido .menu-rotulo,
+    .menu-lateral.recolhido .marca-texto,
+    .menu-lateral.recolhido .menu-rotulo-grupo,
+    .menu-lateral.recolhido .menu-seta { display: none; }
+
+    .menu-lateral.recolhido .menu-grupo-itens { display: flex !important; }
+    .menu-lateral.recolhido .menu-grupo-botao { display: none; }
+    .menu-lateral.recolhido .menu-item { justify-content: center; padding: 10px; }
+    .menu-lateral.recolhido .botao-recolher { justify-content: center; padding: 10px; }
+    .menu-lateral.recolhido .botao-recolher svg { transform: rotate(180deg); }
+
+    /* ============================================================
+       CONTEÚDO PRINCIPAL
+       ============================================================ */
+    .conteudo-principal { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    /* Barra superior (header) */
+    .barra-topo {
+      height: var(--altura-topo);
+      background: var(--superficie);
+      border-bottom: 1px solid var(--borda);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      position: sticky;             /* Fica fixa no topo ao rolar */
+      top: 0;
+      z-index: 10;
+    }
+
+    /* Botão hambúrguer (só aparece no celular) */
+    .botao-menu-celular {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--texto-principal);
+      width: 36px;
+      height: 36px;
+      border-radius: var(--raio-medio);
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .botao-menu-celular svg { width: 22px; height: 22px; }
+    .botao-menu-celular:hover { background: var(--superficie-2); }
+
+    .titulos-pagina { flex: 1; min-width: 0; }
+    .titulos-pagina h1 { font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
+    .titulos-pagina p {
+      font-size: 0.78rem;
+      color: var(--texto-suave);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;      /* Corta com "..." se muito longo */
+    }
+
+    .barra-acoes { display: flex; align-items: center; gap: 8px; }
+
+    /* Botão quadrado só com ícone (tema, etc.) */
+    .botao-icone {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--raio-medio);
+      border: 1px solid var(--borda);
+      background: var(--superficie);
+      color: var(--texto-secundario);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+
+    .botao-icone:hover { background: var(--superficie-2); }
+    .botao-icone svg { width: 18px; height: 18px; }
+
+    /* Ícone de sol/lua: só um fica visível por vez */
+    .icone-tema-escuro { display: none; }
+    [data-tema="escuro"] .icone-tema-claro { display: none; }
+    [data-tema="escuro"] .icone-tema-escuro { display: block; }
+
+    /* Avatar do usuário (círculo com iniciais) */
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--cor-primaria);
+      color: #fff;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* ============================================================
+       ÁREA DE PÁGINAS
+       ------------------------------------------------------------
+       Cada "página" é uma <section> escondida. O JavaScript
+       mostra apenas a seção correspondente ao item clicado.
+       ============================================================ */
+    .area-paginas { flex: 1; padding: 24px; overflow-y: auto; }
+
+    /* Animação suave ao trocar de página */
+    .pagina { animation: aparecer 0.2s ease; }
+
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Página inicial: centraliza o conteúdo */
+    .pagina-inicio {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - var(--altura-topo) - 48px);
+    }
+
+    .inicio-centro {
+      text-align: center;
+      max-width: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+    }
+
+    /* Cartão (card) genérico usado em quase todas as páginas */
+    .cartao {
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-grande);
+      padding: 24px;
+      box-shadow: var(--sombra-leve);
+      max-width: 900px;
+    }
+
+    .cartao h2 { font-size: 1.2rem; margin-bottom: 4px; }
+
+    .texto-auxiliar {
+      color: var(--texto-secundario);
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    /* Placeholder para "conteúdo futuro" (páginas ainda não implementadas) */
+    .espaco-reservado {
+      border: 2px dashed var(--borda);
+      border-radius: var(--raio-medio);
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--texto-suave);
+      font-size: 0.88rem;
+    }
+
+    /* ============================================================
+       COMPONENTES REUTILIZÁVEIS
+       ============================================================ */
+    /* Título de seção (usado na página Componentes) */
+    .secao-titulo {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--texto-secundario);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 28px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    .secao-titulo:first-of-type { margin-top: 0; }
+
+    /* Layouts de exemplo */
+    .exemplo-linha { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .exemplo-coluna { display: flex; flex-direction: column; gap: 10px; }
+
+    .exemplo-grade {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .campo-largo { grid-column: 1 / -1; } /* Ocupa a linha toda */
+
+    /* ============================================================
+       BOTÕES
+       ------------------------------------------------------------
+       Sempre use .botao + uma variante (.botao-primario, etc.)
+       ============================================================ */
+    .botao {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--raio-medio);
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 500;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .botao:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .botao-primario { background: var(--cor-primaria); color: #fff; }
+    .botao-primario:hover:not(:disabled) { background: var(--cor-primaria-escura); }
+
+    .botao-secundario {
+      background: var(--superficie);
+      color: var(--texto-principal);
+      border-color: var(--borda);
+    }
+
+    .botao-secundario:hover:not(:disabled) { background: var(--superficie-2); }
+
+    .botao-perigo { background: var(--vermelho); color: #fff; }
+    .botao-perigo:hover:not(:disabled) { filter: brightness(0.9); }
+
+    .botao-pequeno { padding: 5px 12px; font-size: 0.8rem; }
+
+    /* ============================================================
+       CAMPOS DE FORMULÁRIO
+       ============================================================ */
+    .campo { display: flex; flex-direction: column; gap: 5px; }
+
+    .campo label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--texto-secundario);
+    }
+
+    .campo input,
+    .campo select,
+    .campo textarea {
+      padding: 9px 12px;
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-medio);
+      background: var(--superficie);
+      color: var(--texto-principal);
+      font-size: 0.88rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+
+    .campo input:focus,
+    .campo select:focus,
+    .campo textarea:focus {
+      outline: none;
+      border-color: var(--cor-primaria);
+      box-shadow: 0 0 0 3px var(--cor-primaria-suave);
+    }
+
+    /* Estado de erro do campo */
+    .campo-erro input { border-color: var(--vermelho); }
+
+    .mensagem-erro { font-size: 0.78rem; color: var(--vermelho); }
+
+    /* ============================================================
+       SELOS DE STATUS (badges)
+       ------------------------------------------------------------
+       Pequenas etiquetas coloridas: Ativo, Pendente, etc.
+       ============================================================ */
+    .selo {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px; /* Pílula */
+      font-size: 0.78rem;
+      font-weight: 500;
+    }
+
+    .selo-ponto { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    .selo-ok { background: var(--verde-suave); color: var(--verde); }
+    .selo-ok .selo-ponto { background: var(--verde); }
+    .selo-aviso { background: var(--ambar-suave); color: var(--ambar); }
+    .selo-aviso .selo-ponto { background: var(--ambar); }
+    .selo-erro { background: var(--vermelho-suave); color: var(--vermelho); }
+    .selo-erro .selo-ponto { background: var(--vermelho); }
+    .selo-neutro { background: var(--neutro-suave); color: var(--neutro); }
+    .selo-neutro .selo-ponto { background: var(--neutro); }
+
+    /* ============================================================
+       TABELA
+       ============================================================ */
+    .tabela-container {
+      overflow-x: auto;             /* Scroll horizontal se necessário */
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-medio);
+    }
+
+    .tabela { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+    .tabela th {
+      text-align: left;
+      padding: 10px 14px;
+      background: var(--superficie-2);
+      color: var(--texto-secundario);
+      font-weight: 600;
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .tabela td { padding: 10px 14px; border-top: 1px solid var(--borda); }
+    .tabela tbody tr:hover { background: var(--superficie-2); }
+
+    /* ============================================================
+       MENSAGENS (alertas inline)
+       ============================================================ */
+    .mensagem {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--raio-medio);
+      font-size: 0.85rem;
+    }
+
+    .mensagem svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+
+    .mensagem-sucesso { background: var(--verde-suave); color: var(--verde); }
+    .mensagem-aviso { background: var(--ambar-suave); color: var(--ambar); }
+    .mensagem-erro { background: var(--vermelho-suave); color: var(--vermelho); }
+
+    /* ============================================================
+       ESTADO VAZIO
+       ------------------------------------------------------------
+       Mostrado quando uma lista não tem itens.
+       ============================================================ */
+    .estado-vazio {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 40px 20px;
+      border: 2px dashed var(--borda);
+      border-radius: var(--raio-medio);
+      color: var(--texto-suave);
+    }
+
+    .estado-vazio svg { width: 40px; height: 40px; margin-bottom: 12px; opacity: 0.6; }
+
+    .estado-vazio p {
+      font-weight: 500;
+      color: var(--texto-secundario);
+      margin-bottom: 4px;
+    }
+
+    .estado-vazio span { font-size: 0.82rem; }
+
+    /* ============================================================
+       DIÁLOGO (janela modal)
+       ============================================================ */
+    .dialogo {
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-grande);
+      padding: 24px;
+      background: var(--superficie);
+      color: var(--texto-principal);
+      box-shadow: var(--sombra-forte);
+      max-width: 420px;
+      width: calc(100% - 40px);
+    }
+
+    /* Fundo escurecido atrás do diálogo */
+    .dialogo::backdrop {
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
+    }
+
+    .dialogo h3 { font-size: 1.1rem; margin-bottom: 16px; }
+    .dialogo .campo { margin-bottom: 14px; }
+
+    .dialogo-acoes {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* ============================================================
+       TOAST (notificação flutuante temporária)
+       ============================================================ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--texto-principal);
+      color: var(--fundo-pagina);
+      padding: 12px 20px;
+      border-radius: var(--raio-medio);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      box-shadow: var(--sombra-forte);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 100;
+    }
+
+    /* Classe que faz o toast aparecer */
+    .toast.visivel { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast svg { width: 18px; height: 18px; color: var(--verde); }
+
+    /* Fundo escuro atrás do menu no celular */
+    .fundo-menu {
+      position: fixed;
+      inset: 0;                     /* Top/right/bottom/left = 0 */
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 20;
+    }
+
+    /* ============================================================
+       FORMULÁRIO DE ALUNO (inline, na área central)
+       ------------------------------------------------------------
+       Aparece dentro da página Início quando o usuário clica em
+       "Alunos" no menu. A classe .ativo controla a visibilidade.
+       ============================================================ */
+    .form-aluno-inline {
+      display: none;                /* Escondido por padrão */
+      width: 100%;
+      max-width: none;
+      background: var(--superficie);
+      border: 1px solid var(--borda);
+      border-radius: var(--raio-grande);
+      padding: 28px;
+      box-shadow: var(--sombra-media);
+      text-align: left;
+      animation: aparecer 0.2s ease;
+    }
+
+    .form-aluno-inline.ativo { display: block; }
+
+    .form-aluno-inline h2 {
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+
+    .form-aluno-inline .texto-auxiliar {
+      margin-bottom: 20px;
+    }
+
+    .form-aluno-inline .campo { margin-bottom: 14px; }
+
+    /* Grade de 4 colunas no desktop */
+    .form-aluno-inline .grade-form {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0 20px;
+    }
+
+    .form-aluno-inline .grade-form .campo-largo { grid-column: 1 / -1; }
+    .form-aluno-inline .grade-form .campo-meio { grid-column: span 2; }
+
+    /* Opções de rádio (Sim/Não) */
+    .form-aluno-inline .grupo-opcoes {
+      display: flex;
+      gap: 20px;
+      padding: 6px 0;
+      font-size: 0.88rem;
+    }
+
+    .form-aluno-inline .grupo-opcoes label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+      color: var(--texto-principal);
+      cursor: pointer;
+    }
+
+    .form-aluno-inline .grupo-opcoes input { padding: 0; width: auto; }
+
+    .form-aluno-inline .acoes-form {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    /* ============================================================
+       RESPONSIVIDADE (Media Queries)
+       ------------------------------------------------------------
+       Ajustes para telas menores. Cada @media só aplica as regras
+       quando a tela atende à condição (ex.: max-width: 768px).
+       ============================================================ */
+    @media (max-width: 768px) {
+      /* Menu vira painel deslizante fora da tela */
+      .menu-lateral {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 30;
+        transform: translateX(-100%);
+        box-shadow: var(--sombra-forte);
+      }
+
+      /* Classe .aberto traz o menu para dentro da tela */
+      .menu-lateral.aberto { transform: translateX(0); }
+      .botao-menu-celular { display: flex; }
+      .titulos-pagina h1 { font-size: 1rem; }
+      .area-paginas { padding: 16px; }
+      .cartao { padding: 18px; }
+      .exemplo-grade { grid-template-columns: 1fr; }
+      .form-aluno-inline { padding: 20px; }
+    }
+
+    @media (max-width: 1000px) {
+      /* Formulário passa de 4 para 2 colunas */
+      .form-aluno-inline .grade-form { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 600px) {
+      /* Formulário passa para 1 coluna */
+      .form-aluno-inline .grade-form { grid-template-columns: 1fr; }
+      .form-aluno-inline .grade-form .campo-meio { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 480px) {
+      .titulos-pagina p { display: none; }
+      .barra-topo { padding: 0 12px; gap: 8px; }
+    }
+
+    /* Respeita a preferência do usuário por menos animações */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Container principal da aplicação -->
+  <div class="app" id="app">
+
+    <!-- ============================================================
+         MENU LATERAL
+         ============================================================ -->
+    <aside class="menu-lateral" id="menuLateral" aria-label="Menu principal">
+      <div class="menu-topo">
+        <!-- data-ir="inicio": atributo lido pelo JS para navegar -->
+        <a href="#inicio" class="marca" data-ir="inicio">
+          <img src="logo.png" alt="WizeWeb" class="marca-icone" width="36" height="36" />
+          <span class="marca-texto">
+            <strong>WizeWeb</strong>
+            <small>ERP</small>
+          </span>
+        </a>
+      </div>
+
+      <nav class="menu-nav" aria-label="Navegação principal">
+        <!-- Item Início -->
+        <a href="#inicio" class="menu-item" data-pagina="inicio" aria-current="page">
+          <span class="menu-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+          </span>
+          <span class="menu-rotulo">Início</span>
+        </a>
+
+        <!-- Grupo Pessoas -->
+        <div class="menu-grupo">
+          <!-- aria-expanded controla se subitens estão visíveis -->
+          <button class="menu-grupo-botao" aria-expanded="false" aria-controls="grupo-pessoas">
+            <span class="menu-rotulo-grupo">Pessoas</span>
+            <svg class="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-grupo-itens" id="grupo-pessoas">
+            <!-- ITEM ALUNOS: abre o formulário inline na área central -->
+            <a href="#alunos" class="menu-item" data-pagina="alunos" id="menuAlunos">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M17 8.5a3 3 0 1 0 0-6"/><path d="M21.5 20c0-2.8-1.6-5-4-5.8"/></svg></span>
+              <span class="menu-rotulo">Alunos</span>
+            </a>
+            <!-- Item Professores -->
+            <a href="#professores" class="menu-item" data-pagina="professores">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+              <span class="menu-rotulo">Professores</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo Escola -->
+        <div class="menu-grupo">
+          <button class="menu-grupo-botao" aria-expanded="false" aria-controls="grupo-escola">
+            <span class="menu-rotulo-grupo">Escola</span>
+            <svg class="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-grupo-itens" id="grupo-escola">
+            <a href="#cursos" class="menu-item" data-pagina="cursos">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13.5"/><path d="M4 19.5h16"/><path d="M8 8h8M8 12h5"/></svg></span>
+              <span class="menu-rotulo">Cursos e turmas</span>
+            </a>
+            <a href="#agenda" class="menu-item" data-pagina="agenda">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>
+              <span class="menu-rotulo">Agenda de aulas</span>
+            </a>
+            <a href="#salas" class="menu-item" data-pagina="salas">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg></span>
+              <span class="menu-rotulo">Salas</span>
+            </a>
+            <a href="#instrumentos" class="menu-item" data-pagina="instrumentos">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="18" r="3"/><path d="M12 18V5l7-2v13"/><circle cx="16" cy="16" r="3"/></svg></span>
+              <span class="menu-rotulo">Instrumentos</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo Financeiro -->
+        <div class="menu-grupo">
+          <button class="menu-grupo-botao" aria-expanded="false" aria-controls="grupo-financeiro">
+            <span class="menu-rotulo-grupo">Financeiro</span>
+            <svg class="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-grupo-itens" id="grupo-financeiro">
+            <a href="#mensalidades" class="menu-item" data-pagina="mensalidades">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></span>
+              <span class="menu-rotulo">Mensalidades</span>
+            </a>
+            <a href="#contas-pagar" class="menu-item" data-pagina="contas-pagar">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h6M9 16h4"/></svg></span>
+              <span class="menu-rotulo">Contas a pagar</span>
+            </a>
+            <a href="#fluxo-caixa" class="menu-item" data-pagina="fluxo-caixa">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 6-8"/><path d="M3 21h18"/></svg></span>
+              <span class="menu-rotulo">Fluxo de caixa</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo Análise -->
+        <div class="menu-grupo">
+          <button class="menu-grupo-botao" aria-expanded="false" aria-controls="grupo-analise">
+            <span class="menu-rotulo-grupo">Análise</span>
+            <svg class="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-grupo-itens" id="grupo-analise">
+            <a href="#relatorios" class="menu-item" data-pagina="relatorios">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+              <span class="menu-rotulo">Relatórios</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Grupo Sistema -->
+        <div class="menu-grupo">
+          <button class="menu-grupo-botao" aria-expanded="false" aria-controls="grupo-sistema">
+            <span class="menu-rotulo-grupo">Sistema</span>
+            <svg class="menu-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="menu-grupo-itens" id="grupo-sistema">
+            <a href="#configuracoes" class="menu-item" data-pagina="configuracoes">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+              <span class="menu-rotulo">Configurações</span>
+            </a>
+            <a href="#componentes" class="menu-item" data-pagina="componentes">
+              <span class="menu-icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+              <span class="menu-rotulo">Componentes</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Rodapé do menu: botão para recolher/expandir -->
+      <div class="menu-rodape">
+        <button class="botao-recolher" id="botaoRecolher" aria-label="Recolher menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          <span class="menu-rotulo">Recolher menu</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Fundo escuro exibido atrás do menu no celular -->
+    <div class="fundo-menu" id="fundoMenu" hidden></div>
+
+    <!-- ============================================================
+         ÁREA PRINCIPAL (conteúdo + barra superior)
+         ============================================================ -->
+    <div class="conteudo-principal">
+
+      <header class="barra-topo">
+        <!-- Botão hambúrguer (celular) -->
+        <button class="botao-menu-celular" id="botaoMenuCelular" aria-label="Abrir menu" aria-expanded="false" aria-controls="menuLateral">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- Título e subtítulo da página atual (atualizados via JS) -->
+        <div class="titulos-pagina">
+          <h1 id="tituloPagina">Início</h1>
+          <p id="subtituloPagina">Bem-vindo(a) à WizeWeb ERP</p>
+        </div>
+
+        <div class="barra-acoes">
+          <!-- Botão de alternar tema claro/escuro -->
+          <button class="botao-icone" id="botaoTema" aria-label="Alternar tema claro/escuro">
+            <!-- Sol (tema claro ativo) -->
+            <svg class="icone-tema-claro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            <!-- Lua (tema escuro ativo) -->
+            <svg class="icone-tema-escuro" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+
+          <!-- Avatar do usuário -->
+          <button class="avatar" aria-label="Perfil do usuário">AD</button>
+        </div>
+      </header>
+
+      <!-- ============================================================
+           ÁREA DE PÁGINAS
+           ------------------------------------------------------------
+           Cada <section class="pagina"> é uma tela do sistema.
+           O atributo hidden esconde as que não estão ativas.
+           ============================================================ -->
+      <main class="area-paginas" id="areaPaginas">
+
+        <!-- Página Início — contém o formulário inline de aluno -->
+        <section class="pagina pagina-inicio" id="pagina-inicio">
+          <div class="inicio-centro" id="inicioCentro">
+
+            <!-- FORMULÁRIO DE ALUNO: aparece aqui quando "Alunos" é clicado no menu -->
+            <div class="form-aluno-inline" id="formAlunoInline" role="region" aria-labelledby="tituloFormAluno">
+              <h2 id="tituloFormAluno">Ficha de matrícula</h2>
+              <p class="texto-auxiliar">Preencha os dados para matricular um aluno.</p>
+              <form id="formAluno">
+                <div class="grade-form">
+                  <div class="campo campo-meio">
+                    <label for="alunoNome">Nome</label>
+                    <input id="alunoNome" name="nome" type="text" placeholder="Ex.: Ana Souza" required maxlength="80" autocomplete="name" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoNasc">Data de nascimento</label>
+                    <input id="alunoNasc" name="nascimento" type="date" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoDataMatricula">Data da matrícula</label>
+                    <input id="alunoDataMatricula" name="dataMatricula" type="date" />
+                  </div>
+
+                  <div class="campo campo-meio">
+                    <label for="alunoEndereco">Endereço</label>
+                    <input id="alunoEndereco" name="endereco" type="text" maxlength="120" autocomplete="street-address" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoAula">Aula</label>
+                    <select id="alunoAula" name="aula" required>
+                      <option value="" disabled selected>Selecione...</option>
+                      <option>Violão</option>
+                      <option>Piano</option>
+                      <option>Canto</option>
+                      <option>Bateria</option>
+                      <option>Teclado</option>
+                    </select>
+                  </div>
+                  <div class="campo">
+                    <label for="alunoProfessor">Professor</label>
+                    <input id="alunoProfessor" name="professor" type="text" maxlength="80" />
+                  </div>
+
+                  <div class="campo">
+                    <label for="alunoMae">Mãe</label>
+                    <input id="alunoMae" name="mae" type="text" maxlength="80" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoTelMae">Tel. da mãe</label>
+                    <input id="alunoTelMae" name="telMae" type="tel" placeholder="(75) 91234-5678" maxlength="15" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoPai">Pai</label>
+                    <input id="alunoPai" name="pai" type="text" maxlength="80" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoTelPai">Tel. do pai</label>
+                    <input id="alunoTelPai" name="telPai" type="tel" placeholder="(75) 91234-5678" maxlength="15" />
+                  </div>
+
+                  <div class="campo">
+                    <label for="alunoHorario">Horário da aula</label>
+                    <input id="alunoHorario" name="horario" type="text" placeholder="Ex.: Terça, 15h" maxlength="40" />
+                  </div>
+                  <div class="campo">
+                    <label for="alunoPlano">Plano</label>
+                    <input id="alunoPlano" name="plano" type="text" placeholder="Ex.: Mensal" maxlength="40" />
+                  </div>
+                  <div class="campo campo-meio">
+                    <label id="rotuloManual">Concordo com o manual de boa convivência</label>
+                    <div class="grupo-opcoes" role="radiogroup" aria-labelledby="rotuloManual">
+                      <label><input type="radio" name="manual" value="Sim" required /> Sim</label>
+                      <label><input type="radio" name="manual" value="Não" /> Não</label>
+                    </div>
+                  </div>
+
+                  <div class="campo campo-largo">
+                    <label for="alunoAssinatura">Assinatura (nome de quem assina)</label>
+                    <input id="alunoAssinatura" name="assinatura" type="text" maxlength="80" />
+                  </div>
+                </div>
+
+                <div class="acoes-form">
+                  <button type="button" class="botao botao-secundario" id="cancelarAluno">Cancelar</button>
+                  <button type="submit" class="botao botao-primario">Salvar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Página Alunos (lista de alunos cadastrados) -->
+        <section class="pagina" id="pagina-alunos" hidden>
+          <div class="cartao" style="max-width: 1000px;">
+            <h2>Alunos</h2>
+            <p class="texto-auxiliar">Gerencie matrículas, responsáveis e dados dos alunos.</p>
+
+            <!-- Tabela de alunos (mostrada quando há alunos) -->
+            <div class="tabela-container" id="alunosTabelaContainer" hidden>
+              <table class="tabela" id="tabelaAlunos">
+                <thead>
+                  <tr><th>Nome</th><th>Aula</th><th>Professor</th><th>Telefone</th><th>Matrícula</th><th style="width: 90px;">Ações</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+
+            <!-- Estado vazio (mostrado quando não há alunos) -->
+            <div class="estado-vazio" id="alunosVazio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M17 8.5a3 3 0 1 0 0-6"/><path d="M21.5 20c0-2.8-1.6-5-4-5.8"/></svg>
+              <p>Nenhum aluno cadastrado ainda.</p>
+              <span>Clique em "Alunos" no menu para cadastrar.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Página Professores (ainda não implementada) -->
+        <section class="pagina" id="pagina-professores" hidden>
+          <div class="cartao">
+            <h2>Professores</h2>
+            <p class="texto-auxiliar">Cadastro e gestão dos professores da escola.</p>
+            <div class="espaco-reservado">Lista de professores, especialidades e horários vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Cursos (ainda não implementada) -->
+        <section class="pagina" id="pagina-cursos" hidden>
+          <div class="cartao">
+            <h2>Cursos e turmas</h2>
+            <p class="texto-auxiliar">Organize os cursos oferecidos e suas turmas.</p>
+            <div class="espaco-reservado">Cursos (violão, piano, canto...), turmas e horários vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Agenda (ainda não implementada) -->
+        <section class="pagina" id="pagina-agenda" hidden>
+          <div class="cartao">
+            <h2>Agenda de aulas</h2>
+            <p class="texto-auxiliar">Visualize e organize as aulas da semana.</p>
+            <div class="espaco-reservado">Calendário de aulas, salas e professores vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Salas (ainda não implementada) -->
+        <section class="pagina" id="pagina-salas" hidden>
+          <div class="cartao">
+            <h2>Salas</h2>
+            <p class="texto-auxiliar">Controle as salas disponíveis na escola.</p>
+            <div class="espaco-reservado">Lista de salas, capacidade e equipamentos vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Instrumentos (ainda não implementada) -->
+        <section class="pagina" id="pagina-instrumentos" hidden>
+          <div class="cartao">
+            <h2>Instrumentos</h2>
+            <p class="texto-auxiliar">Gestão dos instrumentos da escola.</p>
+            <div class="espaco-reservado">Inventário de instrumentos, estado de conservação e empréstimos vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Mensalidades (ainda não implementada) -->
+        <section class="pagina" id="pagina-mensalidades" hidden>
+          <div class="cartao">
+            <h2>Mensalidades</h2>
+            <p class="texto-auxiliar">Acompanhe pagamentos e inadimplência.</p>
+            <div class="espaco-reservado">Lista de mensalidades, status de pagamento e recibos vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Contas a pagar (ainda não implementada) -->
+        <section class="pagina" id="pagina-contas-pagar" hidden>
+          <div class="cartao">
+            <h2>Contas a pagar</h2>
+            <p class="texto-auxiliar">Controle as despesas da escola.</p>
+            <div class="espaco-reservado">Lista de contas, vencimentos e fornecedores vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Fluxo de caixa (ainda não implementada) -->
+        <section class="pagina" id="pagina-fluxo-caixa" hidden>
+          <div class="cartao">
+            <h2>Fluxo de caixa</h2>
+            <p class="texto-auxiliar">Acompanhe entradas e saídas financeiras.</p>
+            <div class="espaco-reservado">Resumo de receitas, despesas e saldo vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Relatórios (ainda não implementada) -->
+        <section class="pagina" id="pagina-relatorios" hidden>
+          <div class="cartao">
+            <h2>Relatórios</h2>
+            <p class="texto-auxiliar">Gere relatórios de gestão da escola.</p>
+            <div class="espaco-reservado">Relatórios de alunos, financeiro e frequência vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- Página Configurações (ainda não implementada) -->
+        <section class="pagina" id="pagina-configuracoes" hidden>
+          <div class="cartao">
+            <h2>Configurações</h2>
+            <p class="texto-auxiliar">Ajustes gerais do sistema.</p>
+            <div class="espaco-reservado">Preferências, dados da escola e usuários vão aqui.</div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PÁGINA COMPONENTES
+             ------------------------------------------------------------
+             Guia de estilo vivo: mostra todos os componentes visuais
+             do sistema para referência e testes.
+             ============================================================ -->
+        <section class="pagina" id="pagina-componentes" hidden>
+          <div class="cartao">
+            <h2>Componentes</h2>
+            <p class="texto-auxiliar">Guia de estilo vivo: todas as peças reutilizáveis do sistema.</p>
+
+            <!-- Botões -->
+            <h3 class="secao-titulo">Botões</h3>
+            <div class="exemplo-linha">
+              <button class="botao botao-primario">Salvar</button>
+              <button class="botao botao-secundario">Cancelar</button>
+              <button class="botao botao-perigo">Excluir</button>
+              <button class="botao botao-primario" disabled>Desabilitado</button>
+            </div>
+
+            <!-- Campos de formulário -->
+            <h3 class="secao-titulo">Campos de formulário</h3>
+            <div class="exemplo-grade">
+              <div class="campo">
+                <label for="ex-nome">Nome do aluno</label>
+                <input id="ex-nome" type="text" placeholder="Ex.: Ana Souza" />
+              </div>
+              <div class="campo">
+                <label for="ex-curso">Curso</label>
+                <select id="ex-curso">
+                  <option>Violão</option>
+                  <option>Piano</option>
+                  <option>Canto</option>
+                </select>
+              </div>
+              <div class="campo">
+                <label for="ex-data">Data de matrícula</label>
+                <input id="ex-data" type="date" />
+              </div>
+              <div class="campo campo-erro">
+                <label for="ex-email">E-mail</label>
+                <input id="ex-email" type="email" value="email-invalido" aria-invalid="true" aria-describedby="erro-email" />
+                <span class="mensagem-erro" id="erro-email">Informe um e-mail válido (ex.: nome@escola.com).</span>
+              </div>
+              <div class="campo campo-largo">
+                <label for="ex-obs">Observações</label>
+                <textarea id="ex-obs" rows="3" placeholder="Anotações sobre o aluno..."></textarea>
+              </div>
+            </div>
+
+            <!-- Selos de status -->
+            <h3 class="secao-titulo">Selos de status</h3>
+            <div class="exemplo-linha">
+              <span class="selo selo-ok"><span class="selo-ponto"></span>Ativo</span>
+              <span class="selo selo-aviso"><span class="selo-ponto"></span>Pendente</span>
+              <span class="selo selo-erro"><span class="selo-ponto"></span>Em atraso</span>
+              <span class="selo selo-neutro"><span class="selo-ponto"></span>Trancado</span>
+            </div>
+
+            <!-- Tabela de exemplo -->
+            <h3 class="secao-titulo">Tabela</h3>
+            <div class="tabela-container">
+              <table class="tabela">
+                <thead>
+                  <tr><th>Aluno</th><th>Curso</th><th>Professor</th><th>Status</th><th>Ações</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Ana Souza</td><td>Violão</td><td>Carlos Lima</td>
+                    <td><span class="selo selo-ok"><span class="selo-ponto"></span>Ativo</span></td>
+                    <td><button class="botao botao-secundario botao-pequeno">Editar</button></td>
+                  </tr>
+                  <tr>
+                    <td>Pedro Santos</td><td>Piano</td><td>Marina Alves</td>
+                    <td><span class="selo selo-aviso"><span class="selo-ponto"></span>Pendente</span></td>
+                    <td><button class="botao botao-secundario botao-pequeno">Editar</button></td>
+                  </tr>
+                  <tr>
+                    <td>Julia Ferreira</td><td>Canto</td><td>Carlos Lima</td>
+                    <td><span class="selo selo-erro"><span class="selo-ponto"></span>Em atraso</span></td>
+                    <td><button class="botao botao-secundario botao-pequeno">Editar</button></td>
+                  </tr>
+                  <tr>
+                    <td>Lucas Rocha</td><td>Violão</td><td>Marina Alves</td>
+                    <td><span class="selo selo-neutro"><span class="selo-ponto"></span>Trancado</span></td>
+                    <td><button class="botao botao-secundario botao-pequeno">Editar</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Mensagens -->
+            <h3 class="secao-titulo">Mensagens</h3>
+            <div class="exemplo-coluna">
+              <div class="mensagem mensagem-sucesso">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                <span>Aluno cadastrado com sucesso.</span>
+              </div>
+              <div class="mensagem mensagem-aviso">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v4M12 16h.01"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+                <span>A mensalidade de Pedro vence em 3 dias.</span>
+              </div>
+              <div class="mensagem mensagem-erro">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+                <span>Não foi possível salvar. Verifique os campos destacados.</span>
+              </div>
+            </div>
+
+            <!-- Estado vazio -->
+            <h3 class="secao-titulo">Estado vazio</h3>
+            <div class="estado-vazio">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+              <p>Nenhuma aula agendada para hoje.</p>
+              <span>Clique em "Nova aula" para começar.</span>
+            </div>
+
+            <!-- Diálogo e toast -->
+            <h3 class="secao-titulo">Janela de formulário e toast</h3>
+            <div class="exemplo-linha">
+              <button class="botao botao-primario" id="botaoAbrirDialog">Abrir formulário</button>
+              <button class="botao botao-secundario" id="botaoToast">Mostrar toast</button>
+            </div>
+
+            <!-- Elemento <dialog> nativo do HTML -->
+            <dialog class="dialogo" id="dialogoExemplo" aria-labelledby="dialogoTitulo">
+              <h3 id="dialogoTitulo">Novo aluno</h3>
+              <form method="dialog">
+                <div class="campo">
+                  <label for="dialog-nome">Nome completo</label>
+                  <input id="dialog-nome" type="text" placeholder="Ex.: Ana Souza" />
+                </div>
+                <div class="campo">
+                  <label for="dialog-curso">Curso</label>
+                  <select id="dialog-curso">
+                    <option>Violão</option><option>Piano</option><option>Canto</option>
+                  </select>
+                </div>
+                <div class="dialogo-acoes">
+                  <button value="cancelar" class="botao botao-secundario">Cancelar</button>
+                  <button value="salvar" class="botao botao-primario">Salvar</button>
+                </div>
+              </form>
+            </dialog>
+
+            <!-- Toast de exemplo -->
+            <div class="toast" id="toastExemplo" role="status" aria-live="polite">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              <span>Salvo com sucesso</span>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast de feedback do cadastro de aluno -->
+  <div class="toast" id="toastAluno" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+    <span id="toastAlunoTexto">Aluno cadastrado com sucesso</span>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. UTILITÁRIOS DE LOCALSTORAGE
+    // ------------------------------------------------------------
+    // localStorage é um armazenamento do navegador que persiste
+    // os dados mesmo após fechar a página. Usamos try/catch para
+    // evitar erros em navegadores que bloqueiam o acesso.
+    // ============================================================
+    function lerPreferencia(chave) {
+      try { return localStorage.getItem(chave); } catch (erro) { return null; }
+    }
+
+    function salvarPreferencia(chave, valor) {
+      try { localStorage.setItem(chave, valor); } catch (erro) {}
+    }
+
+    // ============================================================
+    // 2. TEMA (claro/escuro)
+    // ------------------------------------------------------------
+    // O tema é controlado pelo atributo data-tema no <html>.
+    // A escolha do usuário fica salva no localStorage.
+    // ============================================================
+    const botaoTema = document.getElementById("botaoTema");
+    const raiz = document.documentElement; // elemento <html>
+
+    function aplicarTema(tema) { raiz.setAttribute("data-tema", tema); }
+
+    // Detecta o tema inicial: preferência salva ou do sistema
+    function temaInicial() {
+      const salvo = lerPreferencia("wizeweb-tema");
+      if (salvo === "claro" || salvo === "escuro") return salvo;
+      // Se o sistema operacional usa tema escuro, começa escuro
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro";
+    }
+
+    aplicarTema(temaInicial());
+
+    // Alterna entre claro e escuro ao clicar no botão
+    botaoTema.addEventListener("click", () => {
+      const atual = raiz.getAttribute("data-tema");
+      const novo = atual === "escuro" ? "claro" : "escuro";
+      aplicarTema(novo);
+      salvarPreferencia("wizeweb-tema", novo);
+    });
+
+    // ============================================================
+    // 3. MENU LATERAL
+    // ------------------------------------------------------------
+    // Controla o recolhimento do menu (desktop) e a abertura
+    // deslizante no celular.
+    // ============================================================
+    const menuLateral = document.getElementById("menuLateral");
+    const botaoRecolher = document.getElementById("botaoRecolher");
+
+    // Restaura a preferência de menu recolhido ao carregar a página
+    if (lerPreferencia("wizeweb-menu-recolhido") === "sim") {
+      menuLateral.classList.add("recolhido");
+      botaoRecolher.setAttribute("aria-label", "Expandir menu");
+      atualizarTitulosMenu(true);
+    }
+
+    // Recolhe/expande o menu
+    botaoRecolher.addEventListener("click", () => {
+      const recolhido = menuLateral.classList.toggle("recolhido");
+      salvarPreferencia("wizeweb-menu-recolhido", recolhido ? "sim" : "nao");
+      botaoRecolher.setAttribute("aria-label", recolhido ? "Expandir menu" : "Recolher menu");
+      atualizarTitulosMenu(recolhido);
+    });
+
+    // Quando o menu está recolhido (só ícones), adiciona tooltips
+    // com o nome de cada item ao passar o mouse.
+    function atualizarTitulosMenu(recolhido) {
+      document.querySelectorAll(".menu-item").forEach((item) => {
+        const rotulo = item.querySelector(".menu-rotulo");
+        if (recolhido && rotulo) item.setAttribute("title", rotulo.textContent.trim());
+        else item.removeAttribute("title");
+      });
+    }
+
+    // Expande/recolhe os grupos do menu (Pessoas, Escola, etc.)
+    document.querySelectorAll(".menu-grupo-botao").forEach((botao) => {
+      botao.addEventListener("click", () => {
+        const expandido = botao.getAttribute("aria-expanded") === "true";
+        botao.setAttribute("aria-expanded", String(!expandido));
+      });
+    });
+
+    // --- Menu no celular (painel deslizante) ---
+    const botaoMenuCelular = document.getElementById("botaoMenuCelular");
+    const fundoMenu = document.getElementById("fundoMenu");
+
+    function abrirMenuCelular() {
+      menuLateral.classList.add("aberto");
+      fundoMenu.hidden = false;
+      botaoMenuCelular.setAttribute("aria-expanded", "true");
+    }
+
+    function fecharMenuCelular() {
+      menuLateral.classList.remove("aberto");
+      fundoMenu.hidden = true;
+      botaoMenuCelular.setAttribute("aria-expanded", "false");
+    }
+
+    botaoMenuCelular.addEventListener("click", () => {
+      if (menuLateral.classList.contains("aberto")) fecharMenuCelular();
+      else abrirMenuCelular();
+    });
+
+    fundoMenu.addEventListener("click", fecharMenuCelular);
+
+    // ============================================================
+    // 4. NAVEGAÇÃO ENTRE PÁGINAS (hash da URL)
+    // ------------------------------------------------------------
+    // Cada página tem um "nome" (ex.: "inicio", "alunos").
+    // O hash da URL (#inicio, #alunos) controla qual página mostrar.
+    // Isso permite que o botão "voltar" do navegador funcione.
+    // ============================================================
+    const titulos = {
+      inicio:        { titulo: "Início",           subtitulo: "Bem-vindo(a) à Escola de Música" },
+      alunos:        { titulo: "Alunos",           subtitulo: "Gerencie matrículas, responsáveis e dados dos alunos" },
+      professores:   { titulo: "Professores",      subtitulo: "Cadastro e gestão dos professores da escola" },
+      cursos:        { titulo: "Cursos e turmas",  subtitulo: "Organize os cursos oferecidos e suas turmas" },
+      agenda:        { titulo: "Agenda de aulas",  subtitulo: "Visualize e organize as aulas da semana" },
+      salas:         { titulo: "Salas",            subtitulo: "Controle as salas disponíveis na escola" },
+      instrumentos:  { titulo: "Instrumentos",     subtitulo: "Gestão dos instrumentos da escola" },
+      mensalidades:  { titulo: "Mensalidades",     subtitulo: "Acompanhe pagamentos e inadimplência" },
+      "contas-pagar":{ titulo: "Contas a pagar",   subtitulo: "Controle as despesas da escola" },
+      "fluxo-caixa": { titulo: "Fluxo de caixa",   subtitulo: "Acompanhe entradas e saídas financeiras" },
+      relatorios:    { titulo: "Relatórios",       subtitulo: "Gere relatórios de gestão da escola" },
+      configuracoes: { titulo: "Configurações",    subtitulo: "Ajustes gerais do sistema" },
+      componentes:   { titulo: "Componentes",      subtitulo: "Guia de estilo vivo: peças reutilizáveis do sistema" },
+    };
+
+    const tituloPagina = document.getElementById("tituloPagina");
+    const subtituloPagina = document.getElementById("subtituloPagina");
+
+    // Verifica se existe uma <section> para a página solicitada
+    function paginaValida(nome) {
+      return document.getElementById("pagina-" + nome) !== null;
+    }
+
+    // Função central de navegação: mostra apenas a página pedida
+    function navegarPara(nome) {
+      if (!paginaValida(nome)) nome = "inicio"; // fallback seguro
+
+      // Esconde todas as páginas...
+      document.querySelectorAll(".pagina").forEach((secao) => { secao.hidden = true; });
+      // ...e mostra a solicitada
+      document.getElementById("pagina-" + nome).hidden = false;
+
+      // Atualiza título e subtítulo na barra superior
+      const info = titulos[nome] || titulos.inicio;
+      tituloPagina.textContent = info.titulo;
+      subtituloPagina.textContent = info.subtitulo;
+
+      // Atualiza o destaque do item ativo no menu
+      document.querySelectorAll(".menu-item").forEach((item) => {
+        if (item.dataset.pagina === nome) item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+
+      // Expande automaticamente o grupo que contém a página ativa
+      document.querySelectorAll(".menu-grupo-botao").forEach((botao) => {
+        const grupoItens = botao.nextElementSibling;
+        if (!grupoItens) return;
+        const temAtivo = grupoItens.querySelector(`.menu-item[data-pagina="${nome}"]`);
+        if (temAtivo) botao.setAttribute("aria-expanded", "true");
+      });
+
+      fecharMenuCelular(); // Fecha o menu no celular após navegar
+      document.getElementById("areaPaginas").scrollTop = 0; // Volta ao topo
+    }
+
+    // ============================================================
+    // 5. MÓDULO ALUNOS
+    // ------------------------------------------------------------
+    // Cadastro, listagem e exclusão de alunos.
+    // Os dados ficam no localStorage na chave "wizeweb-alunos".
+    // ============================================================
+    const STORAGE_ALUNOS = "wizeweb-alunos";
+
+    const formAlunoInline = document.getElementById("formAlunoInline");
+    const formAluno = document.getElementById("formAluno");
+    const botaoCancelarAluno = document.getElementById("cancelarAluno");
+    const menuAlunos = document.getElementById("menuAlunos");
+
+    const tabelaAlunos = document.getElementById("tabelaAlunos");
+    const alunosTabelaContainer = document.getElementById("alunosTabelaContainer");
+    const alunosVazio = document.getElementById("alunosVazio");
+
+    const toastAluno = document.getElementById("toastAluno");
+    const toastAlunoTexto = document.getElementById("toastAlunoTexto");
+    let timerToastAluno = null;
+
+    // Lê a lista de alunos do localStorage (retorna array vazio se erro)
+    function carregarAlunos() {
+      try {
+        const bruto = localStorage.getItem(STORAGE_ALUNOS);
+        if (!bruto) return [];
+        const lista = JSON.parse(bruto);
+        return Array.isArray(lista) ? lista : [];
+      } catch (erro) {
+        return [];
+      }
+    }
+
+    // Salva a lista de alunos como JSON no localStorage
+    function salvarAlunos(lista) {
+      try { localStorage.setItem(STORAGE_ALUNOS, JSON.stringify(lista)); } catch (erro) {}
+    }
+
+    // Gera um número de matrícula único: ano + 5 dígitos do timestamp
+    function gerarMatricula() {
+      const ano = new Date().getFullYear();
+      const seq = String(Date.now()).slice(-5);
+      return `${ano}${seq}`;
+    }
+
+    // Escapa caracteres especiais de HTML para evitar XSS
+    // (ex.: se alguém digitar <script> no nome, será exibido como texto)
+    function escaparHtml(texto) {
+      return String(texto)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Desenha a tabela de alunos na tela
+    function renderizarAlunos() {
+      const alunos = carregarAlunos();
+      const tbody = tabelaAlunos.querySelector("tbody");
+      tbody.innerHTML = ""; // Limpa a tabela
+
+      // Se não há alunos, mostra o estado vazio
+      if (alunos.length === 0) {
+        alunosTabelaContainer.hidden = true;
+        alunosVazio.hidden = false;
+        return;
+      }
+
+      // Caso contrário, mostra a tabela e preenche as linhas
+      alunosTabelaContainer.hidden = false;
+      alunosVazio.hidden = true;
+
+      alunos.forEach((aluno) => {
+        const tr = document.createElement("tr");
+        // Compatível com alunos salvos no formato antigo (curso/telefone)
+        const aula = aluno.aula || aluno.curso || "—";
+        const tel = aluno.telMae || aluno.telPai || aluno.telefone || "—";
+        tr.innerHTML = `
+          <td>${escaparHtml(aluno.nome)}</td>
+          <td>${escaparHtml(aula)}</td>
+          <td>${escaparHtml(aluno.professor || "—")}</td>
+          <td>${escaparHtml(tel)}</td>
+          <td>${escaparHtml(aluno.matricula)}</td>
+          <td>
+            <button type="button" class="botao botao-secundario botao-pequeno" data-excluir="${escaparHtml(aluno.matricula)}">Excluir</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Adiciona o evento de excluir em cada botãozinho
+      tbody.querySelectorAll("[data-excluir]").forEach((botao) => {
+        botao.addEventListener("click", () => {
+          const matricula = botao.getAttribute("data-excluir");
+          const restantes = carregarAlunos().filter((a) => a.matricula !== matricula);
+          salvarAlunos(restantes);
+          renderizarAlunos();
+          mostrarToastAluno("Aluno removido.");
+        });
+      });
+    }
+
+    // Mostra uma notificação (toast) na parte de baixo da tela
+    function mostrarToastAluno(mensagem) {
+      toastAlunoTexto.textContent = mensagem;
+      toastAluno.classList.add("visivel");
+      clearTimeout(timerToastAluno); // Cancela o timer anterior, se houver
+      timerToastAluno = setTimeout(() => toastAluno.classList.remove("visivel"), 3000);
+    }
+
+    // Sincroniza título da barra e destaque do menu com "alunos",
+    // mesmo exibindo o formulário inline na página Início.
+    function aplicarEstadoMenuAlunos() {
+      const info = titulos.alunos;
+      tituloPagina.textContent = info.titulo;
+      subtituloPagina.textContent = info.subtitulo;
+
+      document.querySelectorAll(".menu-item").forEach((item) => {
+        if (item.dataset.pagina === "alunos") item.setAttribute("aria-current", "page");
+        else item.removeAttribute("aria-current");
+      });
+
+      document.querySelectorAll(".menu-grupo-botao").forEach((botao) => {
+        const grupoItens = botao.nextElementSibling;
+        if (!grupoItens) return;
+        if (grupoItens.querySelector('.menu-item[data-pagina="alunos"]')) {
+          botao.setAttribute("aria-expanded", "true");
+        }
+      });
+    }
+
+    // Mostra o formulário de aluno na área central (página Início)
+    function abrirFormularioAluno() {
+      // Garante que a URL mostre #inicio
+      if (location.hash !== "#inicio" && location.hash !== "") {
+        history.replaceState(null, "", "#inicio");
+      }
+      navegarPara("inicio");           // Mostra a página Início
+      aplicarEstadoMenuAlunos();       // Destaca "Alunos" no menu
+      formAluno.reset();               // Limpa o formulário
+      // Preenche a data da matrícula com a data de hoje
+      document.getElementById("alunoDataMatricula").value = new Date().toISOString().slice(0, 10);
+      formAlunoInline.classList.add("ativo"); // Torna o formulário visível
+      document.getElementById("alunoNome").focus(); // Foca no campo nome
+    }
+
+    // Esconde o formulário de aluno
+    function fecharFormularioAluno() {
+      formAlunoInline.classList.remove("ativo");
+      formAluno.reset();
+    }
+
+    // Clique no item "Alunos" do menu: abre o formulário inline
+    if (menuAlunos) {
+      menuAlunos.addEventListener("click", (evento) => {
+        evento.preventDefault(); // Impede o link de mudar o hash
+        abrirFormularioAluno();
+      });
+    }
+
+    // Botão Cancelar do formulário
+    if (botaoCancelarAluno) {
+      botaoCancelarAluno.addEventListener("click", fecharFormularioAluno);
+    }
+
+    // Submissão do formulário: valida, salva e mostra a lista
+    formAluno.addEventListener("submit", (evento) => {
+      evento.preventDefault(); // Impede o recarregamento da página
+
+      // Lê os valores dos campos
+      const valor = (id) => document.getElementById(id).value.trim();
+      const nome = valor("alunoNome");
+      const aula = document.getElementById("alunoAula").value;
+      const manualSelecionado = formAluno.querySelector('input[name="manual"]:checked');
+
+      // Validação básica: nome e aula são obrigatórios
+      if (!nome || !aula) {
+        document.getElementById(!nome ? "alunoNome" : "alunoAula").focus();
+        return;
+      }
+
+      // Cria o objeto aluno e adiciona à lista
+      const alunos = carregarAlunos();
+      alunos.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        nome,
+        nascimento: valor("alunoNasc"),
+        endereco: valor("alunoEndereco"),
+        mae: valor("alunoMae"),
+        telMae: valor("alunoTelMae"),
+        pai: valor("alunoPai"),
+        telPai: valor("alunoTelPai"),
+        aula,
+        professor: valor("alunoProfessor"),
+        dataMatricula: valor("alunoDataMatricula"),
+        horario: valor("alunoHorario"),
+        plano: valor("alunoPlano"),
+        manual: manualSelecionado ? manualSelecionado.value : "",
+        assinatura: valor("alunoAssinatura"),
+        matricula: gerarMatricula(),
+        criadoEm: new Date().toISOString()
+      });
+      salvarAlunos(alunos);
+
+      // Esconde o formulário, atualiza a tabela e mostra o toast
+      fecharFormularioAluno();
+      renderizarAlunos();
+      mostrarToastAluno("Aluno cadastrado com sucesso!");
+
+      // Navega para a página de lista de alunos
+      if (location.hash !== "#alunos") {
+        location.hash = "alunos";
+      } else {
+        navegarPara("alunos");
+      }
+    });
+
+    // ============================================================
+    // 6. NAVEGAÇÃO (hash) — com tratamento especial para "alunos"
+    // ------------------------------------------------------------
+    // O evento hashchange dispara quando a URL muda (ex.: #inicio).
+    // Isso permite que o botão "voltar" do navegador funcione.
+    // ============================================================
+    window.addEventListener("hashchange", () => {
+      const nome = location.hash.replace("#", "") || "inicio";
+      if (nome === "alunos") {
+        navegarPara("alunos");
+        return;
+      }
+      navegarPara(nome);
+      // Fecha o formulário se não estiver na página Início
+      if (nome !== "inicio") fecharFormularioAluno();
+    });
+
+    // Navega para a página inicial ao carregar o site pela primeira vez
+    const hashInicial = location.hash.replace("#", "") || "inicio";
+    navegarPara(hashInicial);
+
+    // Clique na logomarca (data-ir="inicio") volta ao início
+    document.querySelectorAll("[data-ir]").forEach((link) => {
+      link.addEventListener("click", (evento) => {
+        const destino = link.dataset.ir;
+        if (paginaValida(destino)) {
+          evento.preventDefault();
+          location.hash = destino;
+          if (location.hash === "#" + destino) navegarPara(destino);
+        }
+      });
+    });
+
+    // ============================================================
+    // 7. ATALHO DE TECLADO "/" PARA A BUSCA (removido — campo não existe mais)
+    // ============================================================
+    // O campo de busca foi removido, portanto o atalho "/" não tem mais função.
+
+    // ============================================================
+    // 8. COMPONENTES DE DEMONSTRAÇÃO (página Componentes)
+    // ============================================================
+    const botaoAbrirDialog = document.getElementById("botaoAbrirDialog");
+    const dialogoExemplo = document.getElementById("dialogoExemplo");
+
+    // Abre o diálogo modal ao clicar no botão
+    if (botaoAbrirDialog && dialogoExemplo) {
+      botaoAbrirDialog.addEventListener("click", () => dialogoExemplo.showModal());
+    }
+
+    const botaoToast = document.getElementById("botaoToast");
+    const toastExemplo = document.getElementById("toastExemplo");
+
+    // Mostra o toast de exemplo por 3 segundos
+    if (botaoToast && toastExemplo) {
+      let timerToast = null;
+      botaoToast.addEventListener("click", () => {
+        toastExemplo.classList.add("visivel");
+        clearTimeout(timerToast);
+        timerToast = setTimeout(() => toastExemplo.classList.remove("visivel"), 3000);
+      });
+    }
+
+    // Renderiza a lista de alunos ao carregar a página
+    renderizarAlunos();
+  </script>
+</body>
+</html>
